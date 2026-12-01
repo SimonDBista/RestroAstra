@@ -19,6 +19,362 @@ import {
 import { OrderData, OrderItem } from '@/lib/types';
 import { formatNPR, formatDate } from '@/lib/utils';
 
+function getThermalCss(isLargePrint: boolean, forPrintDoc: boolean): string {
+  const s = isLargePrint ? 1.14 : 1;
+  const px = (n: number) => `${(n * s).toFixed(1)}px`;
+  const scope = forPrintDoc ? '' : '#printable-receipt ';
+
+  return `
+    ${forPrintDoc ? `
+      *, *::before, *::after {
+        box-sizing: border-box !important;
+        color: #000000 !important;
+        text-shadow: none !important;
+        box-shadow: none !important;
+        filter: none !important;
+        -webkit-print-color-adjust: exact !important;
+        print-color-adjust: exact !important;
+        -webkit-font-smoothing: none !important;
+        text-rendering: optimizeSpeed !important;
+      }
+      html, body {
+        width: 100%;
+        max-width: 70mm;
+        margin: 0 auto !important;
+        padding: 0 !important;
+        background: #ffffff !important;
+        color: #000000 !important;
+        font-family: Arial, Helvetica, 'Liberation Sans', 'Segoe UI', sans-serif !important;
+        font-variant-numeric: tabular-nums !important;
+        font-weight: 600 !important;
+        font-size: ${px(12.5)} !important;
+        line-height: 1.3 !important;
+      }
+      .thermal-sheet {
+        width: 100%;
+        max-width: 68mm;
+        margin: 0 auto;
+        padding: 2mm 1mm 14mm 1mm;
+        background: #ffffff !important;
+        color: #000000 !important;
+      }
+      .print-hide { display: none !important; }
+    ` : `
+      #printable-receipt {
+        font-family: Arial, Helvetica, 'Liberation Sans', 'Segoe UI', sans-serif;
+        font-variant-numeric: tabular-nums;
+        color: #000000;
+        background: #ffffff;
+        font-weight: 600;
+        font-size: ${px(12.5)};
+        line-height: 1.3;
+      }
+    `}
+
+    ${scope}.r-center { text-align: center; }
+    ${scope}.r-right { text-align: right; }
+    ${scope}.r-left { text-align: left; }
+
+    ${scope}.r-header {
+      text-align: center;
+      padding-bottom: 6px;
+    }
+    ${scope}.r-store-title {
+      font-size: ${px(18.5)};
+      font-weight: 900;
+      text-transform: uppercase;
+      letter-spacing: 0.03em;
+      line-height: 1.2;
+      margin: 0;
+      color: #000000;
+    }
+    ${scope}.r-store-sub {
+      font-size: ${px(12)};
+      font-weight: 700;
+      line-height: 1.3;
+      margin: 2px 0 0 0;
+      color: #000000;
+    }
+    ${scope}.r-store-pan {
+      font-size: ${px(12)};
+      font-weight: 800;
+      letter-spacing: 0.03em;
+      margin: 3px 0 0 0;
+      color: #000000;
+    }
+    ${scope}.r-badge {
+      display: inline-block;
+      margin-top: 6px;
+      padding: 3px 10px;
+      border: 2px solid #000000;
+      font-size: ${px(12)};
+      font-weight: 900;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: #000000;
+      background: #ffffff;
+    }
+
+    ${scope}.r-rule-dashed {
+      border: none;
+      border-top: 1.5px dashed #000000;
+      margin: 7px 0;
+      height: 0;
+    }
+    ${scope}.r-rule-solid {
+      border: none;
+      border-top: 2px solid #000000;
+      margin: 7px 0;
+      height: 0;
+    }
+
+    ${scope}.r-meta {
+      font-size: ${px(12)};
+      font-weight: 700;
+      color: #000000;
+    }
+    ${scope}.r-meta-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: 6px;
+      font-size: ${px(13.5)};
+      font-weight: 900;
+      margin-bottom: 4px;
+      color: #000000;
+    }
+    ${scope}.r-meta-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: 6px;
+      margin-top: 2px;
+      word-break: break-word;
+      color: #000000;
+    }
+
+    ${scope}.r-items-table {
+      width: 100%;
+      border-collapse: collapse;
+      margin: 2px 0;
+      color: #000000;
+    }
+    ${scope}.r-items-table thead th {
+      font-size: ${px(11.5)};
+      font-weight: 900;
+      text-transform: uppercase;
+      border-bottom: 2px solid #000000;
+      padding: 4px 2px;
+      color: #000000;
+    }
+    ${scope}.r-items-table tbody td {
+      font-size: ${px(12.5)};
+      font-weight: 700;
+      padding: 5px 2px;
+      vertical-align: top;
+      border-bottom: 1px dashed #000000;
+      line-height: 1.25;
+      color: #000000;
+    }
+    ${scope}.r-items-table tbody tr:last-child td {
+      border-bottom: none;
+    }
+    ${scope}.col-qty {
+      width: 13%;
+      text-align: left;
+      white-space: nowrap;
+      font-weight: 800;
+    }
+    ${scope}.col-item {
+      width: 47%;
+      text-align: left;
+      padding-left: 3px !important;
+      padding-right: 4px !important;
+      overflow-wrap: break-word;
+      word-break: normal;
+    }
+    ${scope}.col-rate {
+      width: 19%;
+      text-align: right;
+      white-space: nowrap;
+      padding-left: 4px !important;
+    }
+    ${scope}.col-total {
+      width: 21%;
+      text-align: right;
+      white-space: nowrap;
+      padding-left: 4px !important;
+      font-weight: 800;
+    }
+    ${scope}.r-item-note {
+      display: block;
+      font-size: ${px(11)};
+      font-weight: 700;
+      font-style: italic;
+      margin-top: 2px;
+      color: #000000;
+    }
+
+    ${scope}.r-note-box {
+      margin: 7px 0;
+      padding: 5px 6px;
+      border: 1.5px dashed #000000;
+      font-size: ${px(11.5)};
+      font-weight: 700;
+      color: #000000;
+    }
+
+    ${scope}.r-summary-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: 6px;
+      font-size: ${px(12.5)};
+      font-weight: 700;
+      margin-bottom: 4px;
+      color: #000000;
+    }
+    ${scope}.r-net-box {
+      border-top: 2.5px solid #000000;
+      border-bottom: 2.5px solid #000000;
+      padding: 6px 0;
+      margin: 6px 0;
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: 6px;
+      font-weight: 900;
+      color: #000000;
+    }
+    ${scope}.r-net-label {
+      font-size: ${px(15)};
+      text-transform: uppercase;
+      letter-spacing: 0.03em;
+    }
+    ${scope}.r-net-val {
+      font-size: ${px(17)};
+      white-space: nowrap;
+    }
+    ${scope}.r-payment-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: 6px;
+      font-size: ${px(12)};
+      font-weight: 800;
+      padding-top: 2px;
+      color: #000000;
+    }
+
+    ${scope}.r-footer {
+      text-align: center;
+      padding-top: 8px;
+      margin-top: 8px;
+      border-top: 1.5px dashed #000000;
+      color: #000000;
+    }
+    ${scope}.r-footer-main {
+      font-size: ${px(12)};
+      font-weight: 900;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      margin: 0;
+    }
+    ${scope}.r-footer-sub {
+      font-size: ${px(11.5)};
+      font-weight: 700;
+      margin: 2px 0 0 0;
+    }
+
+    ${scope}.r-kot-badge {
+      display: inline-block;
+      padding: 4px 10px;
+      border: 2.5px solid #000000;
+      font-size: ${px(12.5)};
+      font-weight: 900;
+      letter-spacing: 0.07em;
+      text-transform: uppercase;
+      color: #000000;
+    }
+    ${scope}.r-kot-banner {
+      border: 3px solid #000000;
+      padding: 7px 4px;
+      text-align: center;
+      margin: 8px 0;
+      background: #ffffff;
+      color: #000000;
+    }
+    ${scope}.r-kot-banner-text {
+      font-size: ${px(19)};
+      font-weight: 900;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: #000000;
+    }
+    ${scope}.r-kot-item {
+      border-bottom: 1.5px dashed #000000;
+      padding: 6px 0;
+      color: #000000;
+    }
+    ${scope}.r-kot-item-row {
+      display: flex;
+      align-items: flex-start;
+      gap: 6px;
+      font-size: ${px(14.5)};
+      font-weight: 900;
+      line-height: 1.25;
+      color: #000000;
+    }
+    ${scope}.r-kot-qty {
+      flex-shrink: 0;
+      white-space: nowrap;
+      font-weight: 900;
+    }
+    ${scope}.r-kot-name {
+      flex: 1 1 0%;
+      text-transform: uppercase;
+      word-break: break-word;
+    }
+    ${scope}.r-kot-prep {
+      margin-top: 3px;
+      padding-left: 14px;
+      font-size: ${px(12)};
+      font-weight: 800;
+      font-style: italic;
+      color: #000000;
+    }
+    ${scope}.r-kot-chef-box {
+      margin: 8px 0;
+      padding: 6px;
+      border: 2px solid #000000;
+      font-size: ${px(12.5)};
+      font-weight: 800;
+      background: #ffffff;
+      color: #000000;
+    }
+    ${scope}.r-kot-footer {
+      border-top: 2px solid #000000;
+      margin-top: 10px;
+      padding-top: 6px;
+      text-align: center;
+      font-size: ${px(12)};
+      font-weight: 900;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: #000000;
+    }
+    ${scope}.r-cutter {
+      padding-top: 18px;
+      margin-top: 10px;
+      text-align: center;
+      border-top: 1.5px dashed #000000;
+      font-size: ${px(11)};
+      font-weight: 800;
+      color: #000000;
+    }
+  `;
+}
+
 interface ReceiptModalProps {
   isOpen: boolean;
   onClose: () => void;
@@ -53,16 +409,22 @@ export default function ReceiptModal({
   const [savedDiscount, setSavedDiscount] = useState<number>(0);
   const [saveMessage, setSaveMessage] = useState<string | null>(null);
 
-  // PAN / VAT and Cashier Config
+  // PAN / VAT, Cashier, and Crisp Print Size Config
   const [customPan, setCustomPan] = useState<string>('');
   const [isConfigOpen, setIsConfigOpen] = useState<boolean>(false);
   const [activeStaffName, setActiveStaffName] = useState<string>('Counter Cashier');
+  const [isLargePrint, setIsLargePrint] = useState<boolean>(false);
 
-  // Load custom PAN & Active Staff from localStorage
+  // Load custom PAN, Active Staff, and Print Clarity preference from localStorage
   useEffect(() => {
     if (typeof window !== 'undefined') {
       const storedPan = localStorage.getItem('restroastra_hotel_pan') || hotelPan || '';
       setCustomPan(storedPan);
+
+      const storedLargePrint = localStorage.getItem('restroastra_large_thermal_print');
+      if (storedLargePrint === 'true') {
+        setIsLargePrint(true);
+      }
 
       try {
         const staffJson = localStorage.getItem('restroastra_active_staff');
@@ -75,6 +437,13 @@ export default function ReceiptModal({
       } catch {}
     }
   }, [hotelPan]);
+
+  const handleToggleLargePrint = (large: boolean) => {
+    setIsLargePrint(large);
+    if (typeof window !== 'undefined') {
+      localStorage.setItem('restroastra_large_thermal_print', String(large));
+    }
+  };
 
   // Set default mode when order or isTableBill changes
   useEffect(() => {
@@ -209,7 +578,7 @@ export default function ReceiptModal({
     }
   };
 
-  // Robust Thermal Print Handler (Direct Iframe Injection - No Blank Pages)
+  // High-Contrast 203 DPI Thermal Print Handler (Isolated Iframe + Exact Dynamic Height)
   const handlePrint = async () => {
     if (printMode === 'bill' && hasUnsavedDiscountChanges) {
       const saved = await handleSaveDiscount();
@@ -226,22 +595,24 @@ export default function ReceiptModal({
       return;
     }
 
-    // Clean up old print iframe if present
+    // Clean up any stale print iframe
     const existingIframe = document.getElementById('thermal-print-iframe');
     if (existingIframe) {
       existingIframe.remove();
     }
 
-    // Create an isolated hidden iframe
+    // Create an offscreen visible iframe sized to 72mm printable width (avoids 0px layout / shrink scaling)
     const iframe = document.createElement('iframe');
     iframe.id = 'thermal-print-iframe';
+    iframe.setAttribute('aria-hidden', 'true');
     iframe.style.position = 'fixed';
-    iframe.style.right = '0';
-    iframe.style.bottom = '0';
-    iframe.style.width = '0';
-    iframe.style.height = '0';
+    iframe.style.left = '-10000px';
+    iframe.style.top = '0';
+    iframe.style.width = '72mm';
+    iframe.style.height = '900px';
     iframe.style.border = '0';
-    iframe.style.visibility = 'hidden';
+    iframe.style.visibility = 'visible';
+    iframe.style.pointerEvents = 'none';
     document.body.appendChild(iframe);
 
     const frameDoc = iframe.contentWindow?.document || iframe.contentDocument;
@@ -250,8 +621,8 @@ export default function ReceiptModal({
       return;
     }
 
-    // Get current receipt content
     const receiptHtml = receiptEl.innerHTML;
+    const printStyles = getThermalCss(isLargePrint, true);
 
     frameDoc.open();
     frameDoc.write(`
@@ -259,111 +630,19 @@ export default function ReceiptModal({
       <html>
         <head>
           <meta charset="utf-8" />
-          <title>${printMode === 'kot' ? 'KOT' : 'Bill'} - ${order?.tableNumber || 'Receipt'}</title>
-          <style>
+          <title>${printMode === 'kot' ? 'KOT' : 'Bill'} - ${String(order?.tableNumber || 'Receipt').replace(/[<>&"]/g, '')}</title>
+          <style id="thermal-page-size">
             @page {
-              size: 80mm auto;
+              size: 80mm 297mm;
               margin: 0mm;
             }
-            *, *::before, *::after {
-              box-sizing: border-box;
-              -webkit-print-color-adjust: exact !important;
-              print-color-adjust: exact !important;
-            }
-            html, body {
-              width: 80mm;
-              margin: 0;
-              padding: 0;
-              background: #ffffff !important;
-              color: #000000 !important;
-              font-family: 'Courier New', Courier, 'Lucida Console', Monaco, monospace;
-              font-size: 11px;
-              line-height: 1.3;
-            }
-            .thermal-page {
-              width: 72mm;
-              max-width: 72mm;
-              margin: 0 auto;
-              padding: 2mm 1mm 16mm 1mm;
-              background: #ffffff !important;
-              color: #000000 !important;
-            }
-            .text-center { text-align: center; }
-            .text-right { text-align: right; }
-            .text-left { text-align: left; }
-            .font-bold { font-weight: bold; }
-            .font-black { font-weight: 900; }
-            .font-mono { font-family: 'Courier New', Courier, monospace; }
-            .uppercase { text-transform: uppercase; }
-            .italic { font-style: italic; }
-            .leading-snug { line-height: 1.25; }
-            .leading-tight { line-height: 1.15; }
-            .tracking-wider { letter-spacing: 0.05em; }
-            .tracking-widest { letter-spacing: 0.1em; }
-
-            .border-b { border-bottom: 1px solid #000000; }
-            .border-t { border-top: 1px solid #000000; }
-            .border-2 { border: 2px solid #000000; }
-            .border-dashed { border-style: dashed; }
-            .border-black { border-color: #000000; }
-
-            .flex { display: flex; }
-            .justify-between { justify-content: space-between; }
-            .items-start { align-items: flex-start; }
-            .items-baseline { align-items: baseline; }
-            .items-center { align-items: center; }
-            .justify-center { justify-content: center; }
-
-            .w-8 { width: 32px; }
-            .w-10 { width: 40px; }
-            .w-12 { width: 48px; }
-            .w-14 { width: 56px; }
-            .flex-1 { flex: 1 1 0%; }
-            .px-1 { padding-left: 4px; padding-right: 4px; }
-            .px-2 { padding-left: 8px; padding-right: 8px; }
-            .py-0\\.5 { padding-top: 2px; padding-bottom: 2px; }
-            .py-1 { padding-top: 4px; padding-bottom: 4px; }
-            .py-1\\.5 { padding-top: 6px; padding-bottom: 6px; }
-            .p-1 { padding: 4px; }
-            .p-1\\.5 { padding: 6px; }
-            .pt-0\\.5 { padding-top: 2px; }
-            .pt-2 { padding-top: 8px; }
-            .pt-3 { padding-top: 12px; }
-            .pt-6 { padding-top: 24px; }
-            .pb-1 { padding-bottom: 4px; }
-            .pb-1\\.5 { padding-bottom: 6px; }
-            .pb-2 { padding-bottom: 8px; }
-            .my-1 { margin-top: 4px; margin-bottom: 4px; }
-            .my-1\\.5 { margin-top: 6px; margin-bottom: 6px; }
-            .my-2 { margin-top: 8px; margin-bottom: 8px; }
-            .mt-0\\.5 { margin-top: 2px; }
-            .mt-1 { margin-top: 4px; }
-            .mt-2 { margin-top: 8px; }
-            .mt-3 { margin-top: 12px; }
-            .mb-2 { margin-bottom: 8px; }
-            .mr-1 { margin-right: 4px; }
-            .pl-8 { padding-left: 32px; }
-            .pl-11 { padding-left: 44px; }
-
-            .text-\\[9px\\] { font-size: 9px; }
-            .text-\\[10px\\] { font-size: 10px; }
-            .text-\\[11px\\] { font-size: 11px; }
-            .text-xs { font-size: 12px; }
-            .text-sm { font-size: 14px; }
-            .text-base { font-size: 16px; }
-            .text-black { color: #000000 !important; }
-            .bg-white { background-color: #ffffff !important; }
-            .inline-block { display: inline-block; }
-            .space-y-1 > * + * { margin-top: 4px; }
-            .space-y-2 > * + * { margin-top: 8px; }
-            .divide-y > * + * { border-top: 1px dashed #777777; }
-            .whitespace-nowrap { white-space: nowrap; }
-
-            .print-hide { display: none !important; }
+          </style>
+          <style>
+            ${printStyles}
           </style>
         </head>
         <body>
-          <div class="thermal-page">
+          <div id="thermal-sheet" class="thermal-sheet">
             ${receiptHtml}
           </div>
         </body>
@@ -371,16 +650,47 @@ export default function ReceiptModal({
     `);
     frameDoc.close();
 
-    // Trigger print
-    setTimeout(() => {
+    // Measure exact rendered receipt height so Chrome locks 1:1 native scale without shrinking or clipping
+    const executePrint = () => {
       try {
-        iframe.contentWindow?.focus();
-        iframe.contentWindow?.print();
+        const sheetEl = frameDoc.getElementById('thermal-sheet');
+        const measuredPx = sheetEl ? sheetEl.scrollHeight : frameDoc.body.scrollHeight;
+        // Convert CSS px (96 DPI) to mm cleanly; enforce min 105mm height (>80mm) so driver never flips to Landscape
+        const computedMm = Math.max(105, Math.ceil((measuredPx * 25.4) / 96) + 6);
+        const pageStyleEl = frameDoc.getElementById('thermal-page-size');
+        if (pageStyleEl) {
+          pageStyleEl.textContent = `@page { size: 80mm ${computedMm}mm; margin: 0mm; }`;
+        }
+
+        const win = iframe.contentWindow;
+        if (!win) {
+          window.print();
+          return;
+        }
+
+        win.onafterprint = () => {
+          setTimeout(() => {
+            iframe.remove();
+          }, 400);
+        };
+
+        setTimeout(() => {
+          win.focus();
+          win.print();
+        }, 60);
       } catch (err) {
         console.error('Iframe print failed:', err);
         window.print();
       }
-    }, 200);
+    };
+
+    if (typeof requestAnimationFrame === 'function') {
+      requestAnimationFrame(() => {
+        setTimeout(executePrint, 80);
+      });
+    } else {
+      setTimeout(executePrint, 120);
+    }
   };
 
   if (!isOpen || !order) return null;
@@ -391,22 +701,41 @@ export default function ReceiptModal({
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-2 sm:p-4 bg-black/60 backdrop-blur-sm animate-fade-in overflow-y-auto">
-      {/* Keyboard Ctrl+P Fallback Print Styles */}
+      {/* Shared Scoped Preview CSS + Ctrl+P Fallback Print Styles */}
       <style
         dangerouslySetInnerHTML={{
           __html: `
+            ${getThermalCss(isLargePrint, false)}
             @media print {
               @page {
-                size: 80mm auto !important;
+                size: 80mm 297mm !important;
                 margin: 0mm !important;
               }
-              body {
-                width: 80mm !important;
-                margin: 0 !important;
-                padding: 0 !important;
-                background: #ffffff !important;
+              body * {
+                visibility: hidden !important;
               }
-              .no-print {
+              #printable-receipt,
+              #printable-receipt * {
+                visibility: visible !important;
+              }
+              #printable-receipt {
+                position: fixed !important;
+                left: 0 !important;
+                top: 0 !important;
+                width: 68mm !important;
+                max-width: 68mm !important;
+                margin: 0 !important;
+                padding: 2mm 1mm 14mm 1mm !important;
+                border: none !important;
+                border-radius: 0 !important;
+                box-shadow: none !important;
+                background: #ffffff !important;
+                color: #000000 !important;
+                -webkit-font-smoothing: none !important;
+                text-rendering: optimizeSpeed !important;
+              }
+              .no-print,
+              .print-hide {
                 display: none !important;
               }
             }
@@ -433,7 +762,7 @@ export default function ReceiptModal({
                   80mm Thermal
                 </span>
               </div>
-              <p className="text-[10px] text-stone-400">Standard 72mm printable width • Auto-Cutter ready</p>
+              <p className="text-[10px] text-stone-400">High-contrast 203 DPI crisp print • Auto-Cutter ready</p>
             </div>
           </div>
 
@@ -529,9 +858,35 @@ export default function ReceiptModal({
                 />
               </div>
             </div>
-            <p className="text-[10px] text-stone-500">
-              * PAN / VAT is auto-saved in local browser memory and printed on customer tax invoices.
-            </p>
+
+            <div className="flex flex-wrap items-center justify-between gap-2 pt-1 border-t border-amber-200/70">
+              <div className="flex items-center space-x-2">
+                <span className="text-[10px] font-bold text-stone-700">Print Font Size:</span>
+                <div className="flex items-center bg-white border border-stone-300 rounded-lg p-0.5 text-[10px] font-semibold">
+                  <button
+                    type="button"
+                    onClick={() => handleToggleLargePrint(false)}
+                    className={`px-2 py-0.5 rounded transition ${
+                      !isLargePrint ? 'bg-stone-900 text-white font-bold' : 'text-stone-600 hover:text-stone-900'
+                    }`}
+                  >
+                    Standard Bold
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => handleToggleLargePrint(true)}
+                    className={`px-2 py-0.5 rounded transition ${
+                      isLargePrint ? 'bg-amber-600 text-white font-bold' : 'text-stone-600 hover:text-stone-900'
+                    }`}
+                  >
+                    Extra Large
+                  </button>
+                </div>
+              </div>
+              <p className="text-[10px] text-stone-500">
+                * Saved in browser • High-contrast crisp thermal output
+              </p>
+            </div>
           </div>
         )}
 
@@ -667,11 +1022,7 @@ export default function ReceiptModal({
           
           <div
             id="printable-receipt"
-            className="w-full max-w-[340px] bg-white text-black p-4 rounded-lg shadow-md border border-stone-300 font-mono text-xs leading-tight"
-            style={{
-              color: '#000000',
-              fontFamily: "'Courier New', Courier, 'Lucida Console', Monaco, monospace",
-            }}
+            className="w-full max-w-[330px] bg-white text-black p-4 rounded-lg shadow-md border border-stone-300"
           >
 
             {/* ================================================================ */}
@@ -680,127 +1031,108 @@ export default function ReceiptModal({
             {printMode === 'bill' && (
               <div>
                 {/* Restaurant Brand Header */}
-                <div className="text-center pb-2">
-                  <h1 className="text-base font-black tracking-wider uppercase leading-snug">
-                    {hotelName}
-                  </h1>
-                  {hotelAddress && (
-                    <p className="text-[11px] text-black mt-0.5 leading-tight">{hotelAddress}</p>
-                  )}
-                  {hotelPhone && (
-                    <p className="text-[11px] text-black mt-0.5 leading-tight">Tel: {hotelPhone}</p>
-                  )}
-                  {customPan && (
-                    <p className="text-[11px] font-bold text-black mt-0.5 tracking-wider">
-                      PAN / VAT NO: {customPan}
-                    </p>
-                  )}
-                  <div className="mt-1.5 py-0.5 px-2 inline-block border border-black font-bold text-[11px] tracking-widest uppercase">
+                <div className="r-header">
+                  <h1 className="r-store-title">{hotelName}</h1>
+                  {hotelAddress && <p className="r-store-sub">{hotelAddress}</p>}
+                  {hotelPhone && <p className="r-store-sub">Tel: {hotelPhone}</p>}
+                  {customPan && <p className="r-store-pan">PAN / VAT NO: {customPan}</p>}
+                  <div className="r-badge">
                     {isTableBill ? 'FINAL TABLE INVOICE' : 'TAX INVOICE / RECEIPT'}
                   </div>
                 </div>
 
-                {/* Dashed Divider */}
-                <div className="border-t border-dashed border-black my-2" />
+                <hr className="r-rule-dashed" />
 
                 {/* Receipt Metadata */}
-                <div className="text-[11px] space-y-1">
-                  <div className="flex justify-between font-bold text-xs">
+                <div className="r-meta">
+                  <div className="r-meta-top">
                     <span>{displayTable}</span>
                     <span>#{order.id.slice(-6).toUpperCase()}</span>
                   </div>
-                  <div className="flex justify-between">
+                  <div className="r-meta-row">
                     <span>Date: {formatDate(order.createdAt)}</span>
                   </div>
-                  <div className="flex justify-between">
+                  <div className="r-meta-row">
                     <span>Billed By: {activeStaffName}</span>
                   </div>
                   {order.customerName && (
-                    <div className="flex justify-between">
+                    <div className="r-meta-row">
                       <span>Guest: {order.customerName}</span>
                     </div>
                   )}
                   {order.customerPhone && (
-                    <div className="flex justify-between">
+                    <div className="r-meta-row">
                       <span>Phone: {order.customerPhone}</span>
                     </div>
                   )}
                 </div>
 
-                {/* Double Dashed Divider */}
-                <div className="border-t border-dashed border-black my-2" />
+                <hr className="r-rule-dashed" />
 
-                {/* Line Items Table Header */}
-                <div className="flex justify-between font-bold text-[11px] uppercase pb-1 border-b border-black">
-                  <span className="w-8">QTY</span>
-                  <span className="flex-1 px-1">ITEM</span>
-                  <span className="w-12 text-right">RATE</span>
-                  <span className="w-14 text-right">TOTAL</span>
-                </div>
-
-                {/* Items List */}
-                <div className="divide-y divide-dashed divide-stone-300 py-1">
-                  {items.map((item, idx) => {
-                    const lineTotal = Number(item.price) * Number(item.quantity);
-                    return (
-                      <div key={idx} className="py-1 text-[11px]">
-                        <div className="flex justify-between items-start font-medium">
-                          <span className="w-8 font-bold text-black">{item.quantity}x</span>
-                          <span className="flex-1 px-1 font-bold text-black leading-tight">
-                            {item.name}
-                          </span>
-                          <span className="w-12 text-right text-black whitespace-nowrap">
-                            {item.price}
-                          </span>
-                          <span className="w-14 text-right font-bold text-black whitespace-nowrap">
-                            {lineTotal}
-                          </span>
-                        </div>
-                        {item.notes && (
-                          <p className="text-[10px] pl-8 mt-0.5 italic text-black">
-                            * {item.notes}
-                          </p>
-                        )}
-                      </div>
-                    );
-                  })}
-                </div>
+                {/* Line Items Table (Crisp 4-column Thermal Grid) */}
+                <table className="r-items-table">
+                  <thead>
+                    <tr>
+                      <th className="col-qty">QTY</th>
+                      <th className="col-item">ITEM</th>
+                      <th className="col-rate">RATE</th>
+                      <th className="col-total">TOTAL</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {items.map((item, idx) => {
+                      const lineTotal = Number(item.price) * Number(item.quantity);
+                      return (
+                        <tr key={idx}>
+                          <td className="col-qty">{item.quantity}x</td>
+                          <td className="col-item">
+                            <span>{item.name}</span>
+                            {item.notes && (
+                              <span className="r-item-note">* {item.notes}</span>
+                            )}
+                          </td>
+                          <td className="col-rate">{item.price}</td>
+                          <td className="col-total">{lineTotal}</td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
 
                 {/* Special Instructions (if any) */}
                 {order.notes && (
-                  <div className="my-1.5 p-1 border border-dashed border-black text-[10px]">
-                    <span className="font-bold">NOTE: </span>
+                  <div className="r-note-box">
+                    <span>NOTE: </span>
                     {order.notes}
                   </div>
                 )}
 
-                {/* Dashed Divider */}
-                <div className="border-t border-dashed border-black my-2" />
+                <hr className="r-rule-dashed" />
 
                 {/* Financial Summary */}
-                <div className="space-y-1 text-xs">
-                  <div className="flex justify-between">
+                <div>
+                  <div className="r-summary-row">
                     <span>Total Items ({totalItemCount}):</span>
                     <span>{formatNPR(subtotal)}</span>
                   </div>
 
                   {calculatedDiscount > 0 && (
-                    <div className="flex justify-between font-bold">
+                    <div className="r-summary-row">
                       <span>Discount ({discountPercent}%{discountReason ? ` - ${discountReason}` : ''}):</span>
                       <span>-{formatNPR(calculatedDiscount)}</span>
                     </div>
                   )}
 
                   {/* Grand Net Total */}
-                  <div className="border-t-2 border-b-2 border-black py-1 my-1 flex justify-between items-baseline font-black text-sm">
-                    <span className="tracking-wider uppercase">NET PAYABLE:</span>
-                    <span className="text-base">{formatNPR(finalTotal)}</span>
+                  <div className="r-net-box">
+                    <span className="r-net-label">NET PAYABLE:</span>
+                    <span className="r-net-val">{formatNPR(finalTotal)}</span>
                   </div>
 
                   {/* Payment Details */}
-                  <div className="flex justify-between text-[11px] pt-0.5">
-                    <span className="font-bold">PAYMENT:</span>
-                    <span className="font-black uppercase">
+                  <div className="r-payment-row">
+                    <span>PAYMENT:</span>
+                    <span>
                       {order.status === 'done' ||
                       (order.status as string) === 'settled' ||
                       (order.status as string) === 'completed'
@@ -813,14 +1145,10 @@ export default function ReceiptModal({
                 </div>
 
                 {/* Bill Footer */}
-                <div className="text-center pt-3 mt-2 border-t border-dashed border-black text-[10px]">
-                  <p className="font-bold uppercase tracking-widest">
-                    Thank You For Dining With Us!
-                  </p>
-                  <p className="mt-0.5">Please Visit Again</p>
-                  <p className="text-[9px] mt-1 text-black font-mono">
-                    RestroAstra Digital POS
-                  </p>
+                <div className="r-footer">
+                  <p className="r-footer-main">Thank You For Dining With Us!</p>
+                  <p className="r-footer-sub">Please Visit Again</p>
+                  <p className="r-footer-sub">RestroAstra Digital POS</p>
                 </div>
               </div>
             )}
@@ -831,47 +1159,40 @@ export default function ReceiptModal({
             {printMode === 'kot' && (
               <div>
                 {/* KOT Header */}
-                <div className="text-center pb-2">
-                  <div className="text-xs font-black tracking-widest uppercase py-0.5 px-2 border-2 border-black inline-block">
-                    *** KITCHEN ORDER TICKET ***
-                  </div>
-                  <p className="text-[10px] mt-1 font-bold">{hotelName}</p>
+                <div className="r-header">
+                  <div className="r-kot-badge">*** KITCHEN ORDER TICKET ***</div>
+                  <p className="r-store-sub">{hotelName}</p>
                 </div>
 
-                {/* Big Table / Room Banner */}
-                <div className="border-2 border-black p-1.5 text-center my-2 bg-black text-white">
-                  <span className="text-base font-black tracking-widest uppercase">
-                    &gt;&gt;&gt; {displayTable} &lt;&lt;&lt;
-                  </span>
+                {/* Crisp High-Contrast Table / Room Banner */}
+                <div className="r-kot-banner">
+                  <span className="r-kot-banner-text">&gt;&gt;&gt; {displayTable} &lt;&lt;&lt;</span>
                 </div>
 
                 {/* KOT Metadata */}
-                <div className="text-[11px] space-y-1 mb-2">
-                  <div className="flex justify-between font-bold">
-                    <span>KOT TOKEN: #{order.id.slice(-6).toUpperCase()}</span>
+                <div className="r-meta">
+                  <div className="r-meta-top">
+                    <span>KOT: #{order.id.slice(-6).toUpperCase()}</span>
                     <span>{formatDate(order.createdAt)}</span>
                   </div>
-                  <div className="flex justify-between">
-                    <span>Waiter / Captain: {activeStaffName}</span>
+                  <div className="r-meta-row">
+                    <span>Staff: {activeStaffName}</span>
                     <span>Status: {order.status.toUpperCase()}</span>
                   </div>
                 </div>
 
-                {/* Solid Divider */}
-                <div className="border-t-2 border-black my-2" />
+                <hr className="r-rule-solid" />
 
-                {/* Kitchen Items - Bold & Big for Rapid Chef Reading */}
-                <div className="space-y-2 py-1">
+                {/* Kitchen Items - Extra Bold for Rapid Chef Reading */}
+                <div>
                   {items.map((item, idx) => (
-                    <div key={idx} className="border-b border-dashed border-stone-400 pb-1.5">
-                      <div className="flex items-start text-xs font-black leading-snug">
-                        <span className="w-10 text-sm font-black mr-1">[ {item.quantity}x ]</span>
-                        <span className="flex-1 uppercase">{item.name}</span>
+                    <div key={idx} className="r-kot-item">
+                      <div className="r-kot-item-row">
+                        <span className="r-kot-qty">[ {item.quantity}x ]</span>
+                        <span className="r-kot-name">{item.name}</span>
                       </div>
                       {item.notes && (
-                        <div className="mt-1 pl-11 text-[11px] font-bold text-black italic">
-                          *** PREP NOTE: {item.notes}
-                        </div>
+                        <div className="r-kot-prep">*** PREP NOTE: {item.notes}</div>
                       )}
                     </div>
                   ))}
@@ -879,28 +1200,24 @@ export default function ReceiptModal({
 
                 {/* Kitchen Order Instructions */}
                 {order.notes && (
-                  <div className="my-2 p-1.5 border-2 border-black text-xs font-bold bg-stone-100">
-                    <span className="uppercase">CHEF INSTRUCTION: </span>
+                  <div className="r-kot-chef-box">
+                    <span>CHEF INSTRUCTION: </span>
                     <span>{order.notes}</span>
                   </div>
                 )}
 
                 {/* KOT Footer */}
-                <div className="border-t-2 border-black mt-3 pt-2 text-center text-[10px] font-bold uppercase tracking-wider">
-                  *** KITCHEN DISPATCH ***
-                </div>
+                <div className="r-kot-footer">*** KITCHEN DISPATCH ***</div>
               </div>
             )}
 
             {/* ================================================================ */}
-            {/* AUTO-CUTTER FEED MARGIN (18mm)                                   */}
+            {/* AUTO-CUTTER FEED MARGIN                                          */}
             {/* ================================================================ */}
-            <div className="pt-6 mt-3 text-center border-t border-dashed border-stone-400 text-[10px] text-stone-500">
-              <div className="flex items-center justify-center space-x-1 font-mono text-[9px]">
-                <span>- - - - - - - - - - - - - - - - - - - - ✂</span>
-              </div>
-              <p className="text-[8px] mt-1 text-stone-400 print-hide">
-                Auto-Cutter Clearance (18mm)
+            <div className="r-cutter">
+              <div>- - - - - - - - - - - - - - - - - - ✂</div>
+              <p className="print-hide" style={{ fontSize: '9px', marginTop: '4px', fontWeight: 600 }}>
+                Auto-Cutter Clearance
               </p>
             </div>
 
@@ -908,10 +1225,10 @@ export default function ReceiptModal({
         </div>
 
         {/* Modal Footer Controls */}
-        <div className="px-5 py-3 bg-stone-50 border-t border-stone-200 flex items-center justify-between text-xs no-print">
-          <div className="flex items-center space-x-1.5 text-stone-500 text-[11px]">
-            <Printer className="w-3.5 h-3.5 text-amber-600" />
-            <span>Format: 80mm Thermal Paper (72mm Printable)</span>
+        <div className="px-5 py-3 bg-stone-50 border-t border-stone-200 flex flex-wrap items-center justify-between gap-2 text-xs no-print">
+          <div className="flex items-center space-x-1.5 text-stone-600 text-[11px]">
+            <Printer className="w-3.5 h-3.5 text-amber-600 shrink-0" />
+            <span>80mm Thermal • Use Scale: 100% &amp; Margins: None</span>
           </div>
 
           <div className="flex items-center space-x-2">
