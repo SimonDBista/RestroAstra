@@ -22,6 +22,7 @@ import {
   CheckCircle2,
   Download,
   Sparkles,
+  Pencil,
 } from 'lucide-react';
 import { HotelData } from '@/lib/types';
 import { formatNPR, formatDate } from '@/lib/utils';
@@ -65,6 +66,12 @@ export default function PlatformAdminDashboard() {
   const [newPasswordInput, setNewPasswordInput] = useState('');
   const [passwordResetResult, setPasswordResetResult] = useState<string | null>(null);
   const [isResetting, setIsResetting] = useState(false);
+
+  // Edit Hotel Name & Phone Modal
+  const [editingHotel, setEditingHotel] = useState<HotelData | null>(null);
+  const [editHotelForm, setEditHotelForm] = useState({ name: '', phone: '' });
+  const [editError, setEditError] = useState<string | null>(null);
+  const [isUpdating, setIsUpdating] = useState(false);
 
   // View QR Modal
   const [selectedQRHotel, setSelectedQRHotel] = useState<{
@@ -159,6 +166,52 @@ export default function PlatformAdminDashboard() {
       }
     } catch (err) {
       console.error(err);
+    }
+  };
+
+  const handleUpdateHotel = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!editingHotel) return;
+
+    const trimmedName = editHotelForm.name.trim();
+    if (!trimmedName) {
+      setEditError('Hotel / restaurant name cannot be empty.');
+      return;
+    }
+
+    setIsUpdating(true);
+    setEditError(null);
+    try {
+      const res = await fetch(`/api/admin/hotels/${editingHotel.id}`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          name: trimmedName,
+          phone: editHotelForm.phone.trim(),
+        }),
+      });
+
+      const data = await res.json();
+      if (!res.ok) {
+        throw new Error(data.error || 'Failed to update hotel details');
+      }
+
+      setHotels((prev) =>
+        prev.map((h) =>
+          h.id === editingHotel.id
+            ? {
+                ...h,
+                name: data.hotel?.name ?? trimmedName,
+                phone: data.hotel?.phone ?? (editHotelForm.phone.trim() || null),
+              }
+            : h
+        )
+      );
+      setEditingHotel(null);
+    } catch (err: any) {
+      setEditError(err.message || 'Error updating hotel details');
+    } finally {
+      setIsUpdating(false);
     }
   };
 
@@ -426,6 +479,21 @@ export default function PlatformAdminDashboard() {
                     <td className="py-4 px-6 text-right">
                       <div className="flex items-center justify-end space-x-2">
                         <button
+                          onClick={() => {
+                            setEditingHotel(h);
+                            setEditHotelForm({
+                              name: h.name,
+                              phone: h.phone || '',
+                            });
+                            setEditError(null);
+                          }}
+                          title="Edit Name & Phone"
+                          className="p-2 rounded-xl bg-stone-100 hover:bg-stone-200 text-stone-700 transition"
+                        >
+                          <Pencil className="w-4 h-4" />
+                        </button>
+
+                        <button
                           onClick={() => handleOpenQR(h)}
                           title="Generate QR Code"
                           className="p-2 rounded-xl bg-stone-100 hover:bg-stone-200 text-stone-700 transition"
@@ -630,6 +698,84 @@ export default function PlatformAdminDashboard() {
             >
               Done
             </button>
+          </div>
+        </div>
+      )}
+
+      {/* Edit Hotel Name & Phone Modal */}
+      {editingHotel && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm animate-fade-in">
+          <div className="relative w-full max-w-md bg-white border border-stone-200 rounded-3xl shadow-2xl overflow-hidden">
+            <div className="px-6 py-4 bg-stone-50 border-b border-stone-200 flex items-center justify-between">
+              <div className="flex items-center space-x-2.5">
+                <Pencil className="w-4 h-4 text-amber-600" />
+                <h3 className="font-serif font-extrabold text-stone-900 text-base">
+                  Edit Account Details
+                </h3>
+              </div>
+              <button
+                type="button"
+                onClick={() => setEditingHotel(null)}
+                className="p-1 text-stone-400 hover:text-stone-800"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+
+            <form onSubmit={handleUpdateHotel} className="p-6 space-y-4 bg-white">
+              <div className="px-3.5 py-2.5 bg-stone-50 border border-stone-200 rounded-xl text-xs">
+                <span className="text-stone-500 block text-[11px]">Owner Email:</span>
+                <span className="font-semibold text-stone-800">{editingHotel.ownerEmail}</span>
+              </div>
+
+              <div>
+                <label className="block text-xs font-bold text-stone-700 mb-1">
+                  Hotel / Restaurant Name <span className="text-amber-600">*</span>
+                </label>
+                <input
+                  type="text"
+                  required
+                  value={editHotelForm.name}
+                  onChange={(e) => setEditHotelForm({ ...editHotelForm, name: e.target.value })}
+                  placeholder="Enter hotel / restaurant name"
+                  className="w-full px-4 py-2.5 bg-stone-50 border border-stone-200 rounded-xl text-xs text-stone-900 placeholder-stone-400 focus:outline-none focus:border-amber-500 focus:bg-white transition"
+                />
+              </div>
+
+              <div>
+                <label className="block text-xs font-bold text-stone-700 mb-1">
+                  Phone Number
+                </label>
+                <input
+                  type="text"
+                  value={editHotelForm.phone}
+                  onChange={(e) => setEditHotelForm({ ...editHotelForm, phone: e.target.value })}
+                  placeholder="98XXXXXXXX"
+                  className="w-full px-4 py-2.5 bg-stone-50 border border-stone-200 rounded-xl text-xs text-stone-900 placeholder-stone-400 focus:outline-none focus:border-amber-500 focus:bg-white transition font-mono"
+                />
+              </div>
+
+              {editError && (
+                <p className="text-xs text-red-600 font-semibold">{editError}</p>
+              )}
+
+              <div className="flex items-center justify-end space-x-3 pt-2 border-t border-stone-200">
+                <button
+                  type="button"
+                  onClick={() => setEditingHotel(null)}
+                  className="px-4 py-2.5 rounded-xl bg-stone-100 hover:bg-stone-200 text-stone-700 text-xs font-semibold transition"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  disabled={isUpdating}
+                  className="px-5 py-2.5 rounded-xl gold-btn text-xs font-extrabold shadow-sm"
+                >
+                  {isUpdating ? 'Saving...' : 'Save Changes'}
+                </button>
+              </div>
+            </form>
           </div>
         </div>
       )}

@@ -34,11 +34,17 @@ export async function PATCH(
       updateData.status = status;
     }
 
-    if (name) updateData.name = name.trim();
-    if (phone !== undefined) updateData.phone = phone ? phone.trim() : null;
-    if (address !== undefined) updateData.address = address ? address.trim() : null;
+    if (name !== undefined) {
+      const trimmedName = String(name).trim();
+      if (!trimmedName) {
+        return NextResponse.json({ error: 'Hotel / restaurant name cannot be empty' }, { status: 400 });
+      }
+      updateData.name = trimmedName;
+    }
+    if (phone !== undefined) updateData.phone = phone ? String(phone).trim() : null;
+    if (address !== undefined) updateData.address = address ? String(address).trim() : null;
     if (coverImage !== undefined) {
-      const newCoverImage = coverImage ? coverImage.trim() : null;
+      const newCoverImage = coverImage ? String(coverImage).trim() : null;
       if (existing.coverImage && existing.coverImage !== newCoverImage) {
         await deleteUploadedFile(existing.coverImage);
       }
@@ -48,6 +54,25 @@ export async function PATCH(
     const updated = await prisma.hotel.update({
       where: { id: hotelId },
       data: updateData,
+      select: {
+        id: true,
+        name: true,
+        slug: true,
+        ownerEmail: true,
+        phone: true,
+        address: true,
+        coverImage: true,
+        status: true,
+        createdAt: true,
+        updatedAt: true,
+        _count: {
+          select: {
+            menuItems: true,
+            orders: true,
+            feedback: true,
+          },
+        },
+      },
     });
 
     return NextResponse.json({ success: true, hotel: updated });
