@@ -85,15 +85,14 @@ npm run dev
 ```
 Open **`http://localhost:3005`** in your browser.
 
-- **Customer Menu Demo:** `http://localhost:3005/menu/sitan-dabaka-sekuwa?table=1&qr=1`
-- **Staff Operations Hub:** `http://localhost:3005/dashboard/login` (Email: `sitan@sekuwacornor.com` | Password: `password123`)
-- **Platform Super Admin:** `http://localhost:3005/admin/login` (Email: `admin@restroastra.com` | Password: `adminpassword123`)
+- **Customer Menu Demo:** `
+- **Staff Operations Hub:** 
 
 ### 🌐 Live Production Links (restroastra.com)
-- **Live Production Domain:** [https://restroastra.com](https://restroastra.com)
-- **Customer QR Menu:** [https://restroastra.com/menu/sitan-dabaka-sekuwa?table=1](https://restroastra.com/menu/sitan-dabaka-sekuwa?table=1)
-- **Restaurant POS / Kitchen Hub:** [https://restroastra.com/dashboard/login](https://restroastra.com/dashboard/login)
-- **Super Admin Portal:** [https://restroastra.com/admin/login](https://restroastra.com/admin/login)
+- **Live Production Domain:** 
+- **Customer QR Menu:**
+- **Restaurant POS / Kitchen Hub:** 
+- **Super Admin Portal:** 
 
 ---
 
